@@ -238,7 +238,7 @@
     var marginL=24+maxLab+12+(vertical?34:0);
     if(!vertical&&yUnit)marginL=Math.max(marginL,tw(uf,'('+yUnit+')')+22);
     var lastLab=fmt(end);
-    var marginR=Math.max(28,tw(lf,lastLab)/2+6+(xUnit?tw(uf,'('+xUnit+')')+6:0)-cell+28);
+    var marginR=Math.max(28,(xUnit?tw(uf,'('+xUnit+')')/2+10:0));
     var marginT=72,marginB=56;
     var plotW=cols*cell;
     return {n:n,w:w,start:start,end:end,poly:poly,rel:rel,plotLeftV:plotLeftV,yAxisV:yAxisV,xMaxV:xMaxV,cols:cols,cell:cell,brk:brk,
@@ -389,9 +389,8 @@
     }
     if(!startsAtZero){ctx.textAlign='right';ctx.fillText('0',xa-10,bottom+1)}
     if(L.xUnit){
-      ctx.font='500 20px '+SANS;ctx.textAlign='left';
-      var lw=tw('500 20px '+NUM,fmt(L.end));
-      ctx.fillText('('+L.xUnit+')',px(L.end)+lw/2+4,ly);
+      ctx.font='500 20px '+SANS;ctx.textAlign='center';
+      ctx.fillText('('+L.xUnit+')',xr,ly);
     }
     return L;
   }
