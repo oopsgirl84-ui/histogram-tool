@@ -90,7 +90,7 @@
     <div class="card" id="tableCard">
       <h2>도수분포표</h2>
       <div class="row"><label class="l">첫 계급 시작</label><input type="number" id="start" step="any"><label class="l" style="width:auto">계급의 크기</label><input type="number" id="w" step="any" min="0.0001"></div>
-      <div class="row"><label class="l" style="width:auto"><input type="checkbox" id="s2on"> 자료 2 추가 (다각형 비교)</label></div>
+      <div class="row"><label class="l" style="width:auto"><input type="checkbox" id="s2on"> 도수분포표 2개 비교 (도수분포다각형·겹쳐 그리기에서 사용)</label></div>
       <div class="row s2fields" style="display:none"><label class="l">자료 1 이름</label><input type="text" id="label1" placeholder="예: A학교" style="max-width:110px"><label class="l" style="width:auto">자료 2 이름</label><input type="text" id="label2" placeholder="(선택)" style="max-width:110px"></div>
       <table id="tbl">
         <thead><tr><th>계급</th><th>도수</th><th class="s2only">도수 2</th><th>상대도수</th><th class="s2only">상대도수 2</th></tr></thead>
@@ -239,7 +239,7 @@
     if(!vertical&&yUnit)marginL=Math.max(marginL,tw(uf,'('+yUnit+')')+22);
     var lastLab=fmt(end);
     var marginR=Math.max(28,(xUnit?tw(uf,'('+xUnit+')')/2+10:0));
-    var marginT=72,marginB=56;
+    var marginT=72,marginB=48;
     var plotW=cols*cell;
     return {n:n,w:w,start:start,end:end,poly:poly,rel:rel,plotLeftV:plotLeftV,yAxisV:yAxisV,xMaxV:xMaxV,cols:cols,cell:cell,brk:brk,
       v1:v1,v2:v2,two:two,ymaxT:ymaxT,unitPx:unitPx,plotH:plotH,labelStep:labelStep,yUnit:yUnit,xUnit:xUnit,vertical:vertical,
@@ -382,7 +382,7 @@
     }
     /* x labels */
     ctx.font='500 20px '+NUM;ctx.textAlign='center';ctx.textBaseline='middle';
-    var ly=bottom+26;
+    var ly=bottom+19;
     for(var b=0;b<=L.n;b++){
       var val=L.start+b*L.w;
       ctx.fillText(fmt(val),px(val),ly);
