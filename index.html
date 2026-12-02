@@ -82,6 +82,8 @@
           <label><input type="radio" name="color" value="bw"><span>흑백(인쇄용)</span></label>
         </div>
       </div>
+      <div class="row"><label class="l">눈금선 간격</label><input type="number" id="minor" step="any" min="0" placeholder="1"><span style="color:var(--sub);font-size:12px">5칸마다 굵게</span></div>
+      <div class="row"><label class="l">숫자 간격</label><input type="number" id="labelV" step="any" min="0" placeholder="5"><span style="color:var(--sub);font-size:12px">비우면 자동</span></div>
       <div class="row"><label class="l">세로축 최댓값</label><input type="number" id="ymax" step="any" min="0" placeholder="자동"><span style="color:var(--sub);font-size:12px">비우면 자동</span></div>
     </div>
 
@@ -123,7 +125,7 @@
   var $=function(id){return document.getElementById(id)};
 
   var S={title:'',xUnit:'',yUnit:'',mode:'hist',kind:'freq',color:'color',ymax:'',start:0,w:1,
-         f1:[],f2:[],s2on:false,label1:'',label2:''};
+         f1:[],f2:[],s2on:false,label1:'',label2:'',minor:'',labelV:''};
 
   var PRESETS=[
     {title:'일주일 운동 시간',xUnit:'시간',yUnit:'명',mode:'hist',kind:'freq',start:2,w:2,f1:[10,8,7,3,4]},
@@ -141,7 +143,7 @@
   function loadPreset(p){
     S.title=p.title;S.xUnit=p.xUnit;S.yUnit=p.yUnit;S.mode=p.mode;S.kind=p.kind;S.start=p.start;S.w=p.w;
     S.f1=p.f1.slice();S.f2=(p.f2||p.f1.map(function(){return 0})).slice();
-    S.s2on=!!p.s2on;S.label1=p.label1||'';S.label2=p.label2||'';S.ymax='';
+    S.s2on=!!p.s2on;S.label1=p.label1||'';S.label2=p.label2||'';S.ymax='';S.minor='';S.labelV='';
     syncInputs();buildTable();draw();
   }
   function setRadio(name,val){
@@ -149,12 +151,12 @@
   }
   function syncInputs(){
     $('title').value=S.title;$('xUnit').value=S.xUnit;$('yUnit').value=S.yUnit;
-    $('start').value=S.start;$('w').value=S.w;$('ymax').value=S.ymax;
+    $('minor').value=S.minor;$('labelV').value=S.labelV;$('start').value=S.start;$('w').value=S.w;$('ymax').value=S.ymax;
     $('label1').value=S.label1;$('label2').value=S.label2;$('s2on').checked=S.s2on;
     setRadio('mode',S.mode);setRadio('kind',S.kind);setRadio('color',S.color);
     updateS2UI();updateYUnitUI();
   }
-  function updateYUnitUI(){$('yUnit').disabled=(S.kind==='rel')}
+  function updateYUnitUI(){var r=S.kind==='rel';$('yUnit').disabled=r;$('minor').placeholder=r?'0.01':'1';$('labelV').placeholder=r?'0.1':'5';}
   function updateS2UI(){
     var ok=S.mode!=='hist';
     $('s2on').disabled=!ok;
@@ -211,29 +213,32 @@
     else{plotLeftV=start-w;yAxisV=plotLeftV;}
     var xMaxV=end+w;
     var cols=Math.max(1,Math.round((xMaxV-plotLeftV)/w));
-    var cell=Math.max(32,Math.min(64,Math.floor(496/cols)));
+    var cell=Math.max(24,Math.min(45,Math.floor(347/cols)));
     var brk=start>0&&!eq(start,w);
 
     var t1=sum(S.f1),t2=sum(S.f2);
     var two=S.s2on&&poly;
-    function ticks(arr,tot){return arr.map(function(f){return rel?(tot?f/tot*100:0):f})}
+    var minorV=parseFloat(S.minor);if(!(minorV>0))minorV=rel?0.01:1;
+    var labelV0=parseFloat(S.labelV),userLabel=labelV0>0;
+    var labelStep=Math.max(1,Math.round((userLabel?labelV0:(rel?0.1:5))/minorV));
+    function ticks(arr,tot){return arr.map(function(f){return (rel?(tot?f/tot:0):f)/minorV})}
     var v1=ticks(S.f1,t1),v2=two?ticks(S.f2,t2):null;
     var maxT=Math.max.apply(null,v1.concat(v2||[0]).concat([0]));
-    var ymaxT=(Math.floor(maxT/5+1e-9)+1)*5;
+    var gU=userLabel?labelStep:5;
+    var ymaxT=(Math.floor(maxT/gU+1e-9)+1)*gU;
     var userMax=parseFloat(S.ymax);
     if(isFinite(userMax)&&userMax>0){
-      var ut=Math.round(userMax*(rel?100:1));
-      if(ut>=maxT&&ut>=5)ymaxT=ut;
+      var ut=Math.round(userMax/minorV);
+      if(ut>=maxT&&ut>=1)ymaxT=ut;
     }
-    var unitPx=Math.max(8,Math.min(26,360/ymaxT));
+    var unitPx=Math.max(2,Math.min(45,360/ymaxT));
     var plotH=ymaxT*unitPx;
 
-    var labelStep=rel?10:5;
     var yUnit=rel?'상대도수':strip(S.yUnit),xUnit=strip(S.xUnit);
     var vertical=rel||yUnit.length>2;
     var lf='500 20px '+NUM;
     var maxLab=0;
-    for(var t=0;t<=ymaxT;t+=labelStep){maxLab=Math.max(maxLab,tw(lf,rel?(t/100).toFixed(1):String(t)))}
+    for(var t=0;t<=ymaxT;t+=labelStep){maxLab=Math.max(maxLab,tw(lf,fmt(t*minorV)))}
     var uf='500 20px '+SANS;
     var marginL=24+maxLab+12+(vertical?34:0);
     if(!vertical&&yUnit)marginL=Math.max(marginL,tw(uf,'('+yUnit+')')+22);
@@ -242,9 +247,9 @@
     var marginT=72,marginB=48;
     var plotW=cols*cell;
     return {n:n,w:w,start:start,end:end,poly:poly,rel:rel,plotLeftV:plotLeftV,yAxisV:yAxisV,xMaxV:xMaxV,cols:cols,cell:cell,brk:brk,
-      v1:v1,v2:v2,two:two,ymaxT:ymaxT,unitPx:unitPx,plotH:plotH,labelStep:labelStep,yUnit:yUnit,xUnit:xUnit,vertical:vertical,
+      v1:v1,v2:v2,two:two,ymaxT:ymaxT,unitPx:unitPx,plotH:plotH,labelStep:labelStep,minorV:minorV,yUnit:yUnit,xUnit:xUnit,vertical:vertical,
       maxLab:maxLab,marginL:marginL,marginR:marginR,marginT:marginT,marginB:marginB,plotW:plotW,
-      W:Math.ceil(marginL+plotW+marginR),H:Math.ceil(marginT+plotH+marginB)};
+      titleW:tw('700 26px '+SANS,S.title),W:Math.max(Math.ceil(marginL+plotW+marginR),Math.ceil(tw('700 26px '+SANS,S.title)+20)),H:Math.ceil(marginT+plotH+marginB)};
   }
 
   function render(cv,k){
@@ -352,14 +357,14 @@
     /* title */
     ctx.fillStyle='#111';ctx.textBaseline='middle';ctx.textAlign='center';
     ctx.font='700 26px '+SANS;
-    ctx.fillText(S.title,(xa+xr)/2,26);
+    ctx.fillText(S.title,Math.min(Math.max((xa+xr)/2,L.titleW/2+10),L.W-L.titleW/2-10),26);
 
     /* y labels */
     ctx.font='500 20px '+NUM;ctx.textAlign='right';ctx.textBaseline='middle';
     var startsAtZero=eq(L.start,0);
     for(var t2=0;t2<=L.ymaxT;t2+=L.labelStep){
       if(t2===0&&startsAtZero)continue;
-      ctx.fillText(L.rel?(t2/100).toFixed(t2===0?0:1):String(t2),xa-10,py(t2)+1);
+      ctx.fillText(fmt(t2*L.minorV),xa-10,py(t2)+1);
     }
     /* y unit */
     ctx.fillStyle='#111';
@@ -405,7 +410,7 @@
 
   /* ---------- events ---------- */
   function onText(id,key){$(id).addEventListener('input',function(){S[key]=$(id).value;draw()})}
-  onText('title','title');onText('xUnit','xUnit');onText('yUnit','yUnit');onText('ymax','ymax');
+  onText('title','title');onText('xUnit','xUnit');onText('yUnit','yUnit');onText('ymax','ymax');onText('minor','minor');onText('labelV','labelV');
   onText('label1','label1');onText('label2','label2');
   $('start').addEventListener('input',function(){var v=parseFloat($('start').value);if(isFinite(v)){S.start=v;derived();draw()}});
   $('w').addEventListener('input',function(){var v=parseFloat($('w').value);if(isFinite(v)&&v>0){S.w=v;derived();draw()}});
